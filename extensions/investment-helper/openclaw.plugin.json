@@ -1,0 +1,36 @@
+{
+  "id": "investment-helper",
+  "skills": ["./skills"],
+  "providerAuthEnvVars": {
+    "investment-helper": ["FRED_API_KEY"]
+  },
+  "uiHints": {
+    "fredApiKey": {
+      "label": "FRED API Key",
+      "help": "Free API key from fred.stlouisfed.org. Required for economic indicators (get_economic_indicators tool).",
+      "sensitive": true,
+      "placeholder": "abcdefghijklmnopqrstuvwxyz123456"
+    }
+  },
+  "contracts": {
+    "tools": [
+      "get_stock_quote",
+      "get_company_fundamentals",
+      "search_sec_filings",
+      "get_sec_filing",
+      "get_economic_indicators",
+      "compare_companies",
+      "get_historical_prices",
+      "backtest_strategy"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "fredApiKey": {
+        "type": ["string", "object"]
+      }
+    }
+  }
+}

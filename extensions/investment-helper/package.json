@@ -1,0 +1,12 @@
+{
+  "name": "@openclaw/investment-helper-plugin",
+  "version": "2026.3.29",
+  "private": true,
+  "description": "OpenClaw AI investment helper plugin — stock data, SEC filings, economic indicators, and backtesting",
+  "type": "module",
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
