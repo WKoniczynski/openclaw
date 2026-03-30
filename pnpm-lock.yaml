@@ -256,6 +256,8 @@ importers:
 
   extensions/anthropic: {}
 
+  extensions/anthropic-vertex: {}
+
   extensions/bluebubbles:
     devDependencies:
       openclaw:
@@ -398,6 +400,8 @@ importers:
   extensions/image-generation-core: {}
 
   extensions/imessage: {}
+
+  extensions/investment-helper: {}
 
   extensions/irc: {}
 
