@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investment Analysis</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --green: #16a34a;
+  --red: #dc2626;
+  --green-bg: #dcfce7;
+  --red-bg: #fee2e2;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+}
+
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Header */
+header { background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 100%); color: #fff; padding: 2rem 1.5rem 2.5rem; }
+header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: .25rem; }
+header p { font-size: .875rem; opacity: .7; margin-bottom: 1.25rem; }
+.search-row { display: flex; gap: .5rem; max-width: 520px; }
+.search-row input { flex: 1; padding: .625rem 1rem; border-radius: 8px; border: none; font-size: 1rem; outline: none; background: rgba(255,255,255,.15); color: #fff; }
+.search-row input::placeholder { color: rgba(255,255,255,.5); }
+.search-row input:focus { background: rgba(255,255,255,.2); }
+.search-row button { padding: .625rem 1.25rem; background: #fff; color: #1e40af; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .9rem; transition: opacity .15s; }
+.search-row button:hover { opacity: .9; }
+.quick-picks { margin-top: .75rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+.quick-picks button { padding: .25rem .7rem; background: rgba(255,255,255,.12); color: rgba(255,255,255,.85); border: 1px solid rgba(255,255,255,.2); border-radius: 99px; font-size: .78rem; cursor: pointer; transition: background .15s; }
+.quick-picks button:hover { background: rgba(255,255,255,.22); }
+
+/* Main */
+main { max-width: 1100px; margin: -1rem auto 2rem; padding: 0 1.5rem; }
+
+/* States */
+#state-idle { padding: 3rem 0; text-align: center; color: var(--muted); font-size: .95rem; }
+#state-loading { display: none; padding: 3rem 0; text-align: center; }
+.spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto .75rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#state-error { display: none; padding: 1.5rem; background: var(--red-bg); border: 1px solid #fca5a5; border-radius: var(--radius); color: var(--red); margin-top: 1rem; }
+#state-results { display: none; }
+
+/* Grid */
+.grid { display: grid; gap: 1rem; margin-top: 1rem; }
+.grid-2 { grid-template-columns: 1fr 1fr; }
+@media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* Card */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; box-shadow: var(--shadow); }
+.card-title { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 1rem; }
+
+/* Quote card */
+.quote-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.quote-name { font-size: 1.05rem; font-weight: 600; }
+.quote-meta { font-size: .8rem; color: var(--muted); margin-top: .15rem; }
+.quote-price { text-align: right; }
+.price-big { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.price-change { display: inline-flex; align-items: center; gap: .3rem; font-size: .9rem; font-weight: 600; padding: .2rem .6rem; border-radius: 99px; margin-top: .2rem; }
+.positive { color: var(--green); background: var(--green-bg); }
+.negative { color: var(--red); background: var(--red-bg); }
+.neutral { color: var(--muted); background: var(--border); }
+
+.quote-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem 1rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.stat { display: flex; flex-direction: column; gap: .2rem; }
+.stat-label { font-size: .72rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+.stat-value { font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* 52w range bar */
+.range-bar-wrap { margin-top: 1rem; }
+.range-labels { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-bottom: .3rem; }
+.range-track { position: relative; height: 6px; background: var(--border); border-radius: 99px; }
+.range-fill { position: absolute; height: 100%; background: var(--accent); border-radius: 99px; }
+.range-dot { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: var(--accent); border: 2px solid #fff; border-radius: 50%; box-shadow: var(--shadow); }
+
+/* Chart */
+.chart-wrap { width: 100%; overflow: hidden; }
+.chart-wrap svg { width: 100%; height: auto; display: block; }
+
+/* Metrics table */
+.metrics { display: flex; flex-direction: column; gap: 0; }
+.metric-row { display: flex; justify-content: space-between; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--border); }
+.metric-row:last-child { border-bottom: none; }
+.metric-name { font-size: .85rem; color: var(--muted); }
+.metric-val { font-size: .9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.metric-val.green { color: var(--green); }
+.metric-val.red { color: var(--red); }
+
+/* Filings table */
+.filings-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.filings-table th { text-align: left; padding: .5rem .75rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 600; }
+.filings-table td { padding: .55rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.filings-table tr:last-child td { border-bottom: none; }
+.filings-table tr:hover td { background: var(--bg); }
+.form-badge { display: inline-block; padding: .1rem .45rem; background: #dbeafe; color: #1e40af; border-radius: 4px; font-weight: 600; font-size: .75rem; }
+.form-badge.tenq { background: #f3e8ff; color: #7c3aed; }
+.filing-link { color: var(--accent); text-decoration: none; font-weight: 500; }
+.filing-link:hover { text-decoration: underline; }
+
+.no-data { color: var(--muted); font-size: .875rem; padding: .5rem 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Investment Analysis</h1>
+  <p>Real-time stock data, fundamentals, and SEC filings</p>
+  <div class="search-row">
+    <input type="text" id="symbol-input" placeholder="Enter ticker — AAPL, MSFT, BTC-USD…" autocomplete="off" spellcheck="false">
+    <button id="analyze-btn">Analyze</button>
+  </div>
+  <div class="quick-picks">
+    <span style="font-size:.75rem;opacity:.6;align-self:center;">Quick:</span>
+    <button class="quick">AAPL</button>
+    <button class="quick">MSFT</button>
+    <button class="quick">NVDA</button>
+    <button class="quick">GOOG</button>
+    <button class="quick">AMZN</button>
+    <button class="quick">META</button>
+    <button class="quick">TSLA</button>
+    <button class="quick">SPY</button>
+    <button class="quick">QQQ</button>
+    <button class="quick">BTC-USD</button>
+  </div>
+</header>
+
+<main>
+  <div id="state-idle">Enter a ticker above to get started.</div>
+  <div id="state-loading"><div class="spinner"></div><div style="color:var(--muted);font-size:.9rem;">Fetching data…</div></div>
+  <div id="state-error"></div>
+
+  <div id="state-results">
+
+    <!-- Quote -->
+    <div class="card" id="quote-card">
+      <div class="card-title">Market Quote</div>
+      <div class="quote-header">
+        <div>
+          <div class="quote-name" id="q-name"></div>
+          <div class="quote-meta" id="q-meta"></div>
+        </div>
+        <div class="quote-price">
+          <div class="price-big" id="q-price"></div>
+          <div class="price-change" id="q-change"></div>
+        </div>
+      </div>
+      <div class="range-bar-wrap" id="q-range-wrap">
+        <div class="range-labels"><span id="q-52l"></span><span style="color:var(--text);font-weight:500" id="q-52label">52-Week Range</span><span id="q-52h"></span></div>
+        <div class="range-track"><div class="range-fill" id="q-fill"></div><div class="range-dot" id="q-dot"></div></div>
+      </div>
+      <div class="quote-stats" id="q-stats"></div>
+    </div>
+
+    <!-- Price Chart -->
+    <div class="card">
+      <div class="card-title">Price History (1 Year, Weekly)</div>
+      <div class="chart-wrap" id="chart-container"></div>
+    </div>
+
+    <!-- Valuation + Growth -->
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">Valuation</div>
+        <div class="metrics" id="val-metrics"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Growth &amp; Profitability</div>
+        <div class="metrics" id="growth-metrics"></div>
+      </div>
+    </div>
+
+    <!-- Balance Sheet -->
+    <div class="card">
+      <div class="card-title">Balance Sheet &amp; Other</div>
+      <div class="quote-stats" id="bs-stats"></div>
+    </div>
+
+    <!-- SEC Filings -->
+    <div class="card">
+      <div class="card-title">Recent SEC Filings</div>
+      <div id="filings-container"></div>
+    </div>
+
+  </div><!-- /state-results -->
+</main>
+
+<script>
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+const show = id => $(id).style.display = '';
+const hide = id => $(id).style.display = 'none';
+
+function fmt(n, digits = 2) {
+  if (n == null || typeof n !== 'number' || !isFinite(n)) return '—';
+  return n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function fmtLarge(n) {
+  if (n == null || !isFinite(n)) return '—';
+  if (Math.abs(n) >= 1e12) return '$' + fmt(n / 1e12) + 'T';
+  if (Math.abs(n) >= 1e9)  return '$' + fmt(n / 1e9) + 'B';
+  if (Math.abs(n) >= 1e6)  return '$' + fmt(n / 1e6) + 'M';
+  return '$' + fmt(n, 0);
+}
+
+function fmtPct(n) {
+  if (n == null || !isFinite(n)) return '—';
+  return fmt(n * 100) + '%';
+}
+
+function fmtX(n) {
+  if (n == null || !isFinite(n)) return '—';
+  return fmt(n) + '×';
+}
+
+function colorClass(n, goodIfPositive = true) {
+  if (n == null || !isFinite(n)) return '';
+  if (goodIfPositive) return n >= 0 ? 'green' : 'red';
+  return n >= 0 ? 'red' : 'green';
+}
+
+// ─── Chart ───────────────────────────────────────────────────────────────────
+
+function drawChart(bars, container) {
+  container.innerHTML = '';
+  if (!bars || bars.error || bars.length < 4) {
+    container.innerHTML = '<p class="no-data">Price history unavailable.</p>';
+    return;
+  }
+
+  const prices = bars.map(b => b.close);
+  const dates  = bars.map(b => b.date);
+  const lo = Math.min(...prices), hi = Math.max(...prices);
+  const pad = (hi - lo) * 0.05;
+  const yMin = lo - pad, yMax = hi + pad;
+
+  const W = 800, H = 180;
+  const PL = 55, PR = 10, PT = 10, PB = 28;
+  const IW = W - PL - PR, IH = H - PT - PB;
+
+  const cx = i => PL + (i / (prices.length - 1)) * IW;
+  const cy = p => PT + (1 - (p - yMin) / (yMax - yMin)) * IH;
+
+  const isUp = prices[prices.length - 1] >= prices[0];
+  const strokeColor = isUp ? '#16a34a' : '#dc2626';
+  const fillColor   = isUp ? 'rgba(22,163,74,.08)' : 'rgba(220,38,38,.08)';
+
+  // Line path
+  const linePts = prices.map((p, i) => `${cx(i).toFixed(1)},${cy(p).toFixed(1)}`).join(' ');
+  // Area path
+  const areaD = `M${cx(0).toFixed(1)},${cy(prices[0]).toFixed(1)} ` +
+    prices.map((p, i) => `L${cx(i).toFixed(1)},${cy(p).toFixed(1)}`).join(' ') +
+    ` L${cx(prices.length-1).toFixed(1)},${(PT+IH).toFixed(1)} L${cx(0).toFixed(1)},${(PT+IH).toFixed(1)} Z`;
+
+  // Y-axis labels (4 levels)
+  let yLabels = '';
+  for (let k = 0; k <= 3; k++) {
+    const val = yMin + (yMax - yMin) * (k / 3);
+    const yy  = cy(val).toFixed(1);
+    yLabels += `<text x="${PL-6}" y="${yy}" fill="#94a3b8" font-size="10" text-anchor="end" dominant-baseline="middle">${val < 10 ? val.toFixed(2) : Math.round(val)}</text>`;
+    yLabels += `<line x1="${PL}" y1="${yy}" x2="${W-PR}" y2="${yy}" stroke="#e2e8f0" stroke-width="1"/>`;
+  }
+
+  // X-axis labels (5 evenly spaced)
+  let xLabels = '';
+  const xSteps = 4;
+  for (let k = 0; k <= xSteps; k++) {
+    const idx = Math.round((k / xSteps) * (prices.length - 1));
+    const xx  = cx(idx).toFixed(1);
+    const label = dates[idx] ? dates[idx].slice(0, 7) : '';
+    xLabels += `<text x="${xx}" y="${H-8}" fill="#94a3b8" font-size="10" text-anchor="middle">${label}</text>`;
+  }
+
+  const svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    ${yLabels}
+    ${xLabels}
+    <path d="${areaD}" fill="${fillColor}"/>
+    <polyline points="${linePts}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+
+  container.innerHTML = svg;
+}
+
+// ─── Renderers ───────────────────────────────────────────────────────────────
+
+function renderQuote(q, symbol) {
+  if (q.error) { $('quote-card').innerHTML = `<p class="no-data">Quote unavailable: ${q.error}</p>`; return; }
+
+  $('q-name').textContent = q.shortName || symbol;
+  $('q-meta').textContent = [q.exchange, q.currency, q.timestamp ? new Date(q.timestamp).toLocaleString() : ''].filter(Boolean).join(' · ');
+
+  const price = q.price ?? 0;
+  $('q-price').textContent = fmt(price, price < 10 ? 3 : 2);
+
+  const chg = q.changePercent ?? 0;
+  const chgEl = $('q-change');
+  chgEl.textContent = (chg >= 0 ? '▲ ' : '▼ ') + Math.abs(chg).toFixed(2) + '%';
+  chgEl.className = 'price-change ' + (chg > 0 ? 'positive' : chg < 0 ? 'negative' : 'neutral');
+
+  // 52w range bar
+  const lo = q.fiftyTwoWeekLow ?? 0, hi = q.fiftyTwoWeekHigh ?? 0;
+  if (hi > lo) {
+    const pct = Math.max(0, Math.min(100, ((price - lo) / (hi - lo)) * 100));
+    $('q-52l').textContent = fmt(lo, lo < 10 ? 3 : 2);
+    $('q-52h').textContent = fmt(hi, hi < 10 ? 3 : 2);
+    $('q-fill').style.width  = pct + '%';
+    $('q-dot').style.left    = pct + '%';
+  } else {
+    $('q-range-wrap').style.display = 'none';
+  }
+
+  // Stats
+  const stats = [
+    { label: 'Prev. Close', value: fmt(q.previousClose, q.previousClose < 10 ? 3 : 2) },
+    { label: 'Volume',      value: (q.volume ?? 0).toLocaleString() },
+    { label: 'Market Cap',  value: fmtLarge(q.marketCap) },
+    { label: '52w High',    value: fmt(q.fiftyTwoWeekHigh, q.fiftyTwoWeekHigh < 10 ? 3 : 2) },
+    { label: '52w Low',     value: fmt(q.fiftyTwoWeekLow,  q.fiftyTwoWeekLow  < 10 ? 3 : 2) },
+    { label: 'vs 52w High', value: q.priceVs52wHigh != null ? fmt(q.priceVs52wHigh) + '%' : '—' },
+  ];
+  $('q-stats').innerHTML = stats.map(s =>
+    `<div class="stat"><span class="stat-label">${s.label}</span><span class="stat-value">${s.value}</span></div>`
+  ).join('');
+}
+
+function metricRow(name, value, cls = '') {
+  return `<div class="metric-row"><span class="metric-name">${name}</span><span class="metric-val ${cls}">${value}</span></div>`;
+}
+
+function renderFundamentals(f) {
+  if (f.error) {
+    $('val-metrics').innerHTML = `<p class="no-data">${f.error}</p>`;
+    $('growth-metrics').innerHTML = '';
+    $('bs-stats').innerHTML = '';
+    return;
+  }
+
+  $('val-metrics').innerHTML = [
+    metricRow('P/E (Trailing)',  fmtX(f.trailingPE)),
+    metricRow('P/E (Forward)',   fmtX(f.forwardPE)),
+    metricRow('EV / EBITDA',     fmtX(f.evToEbitda)),
+    metricRow('EV / Revenue',    fmtX(f.evToRevenue)),
+    metricRow('Price / Book',    fmtX(f.priceToBook)),
+    metricRow('Price / Sales',   fmtX(f.priceToSales)),
+    metricRow('Enterprise Value',fmtLarge(f.enterpriseValue)),
+  ].join('');
+
+  $('growth-metrics').innerHTML = [
+    metricRow('Revenue (TTM)',   fmtLarge(f.reventtm)),
+    metricRow('Revenue Growth',  fmtPct(f.revenueGrowth), colorClass(f.revenueGrowth)),
+    metricRow('Gross Margin',    fmtPct(f.grossMargin),    colorClass(f.grossMargin)),
+    metricRow('Operating Margin',fmtPct(f.operatingMargin),colorClass(f.operatingMargin)),
+    metricRow('Net Margin',      fmtPct(f.profitMargin),   colorClass(f.profitMargin)),
+    metricRow('Return on Equity',fmtPct(f.returnOnEquity), colorClass(f.returnOnEquity)),
+    metricRow('Return on Assets',fmtPct(f.returnOnAssets), colorClass(f.returnOnAssets)),
+    metricRow('Free Cash Flow',  fmtLarge(f.freeCashflow), colorClass(f.freeCashflow)),
+  ].join('');
+
+  const bsStats = [
+    { label: 'Total Debt',     value: fmtLarge(f.totalDebt) },
+    { label: 'Debt / Equity',  value: f.debtToEquity != null ? fmt(f.debtToEquity / 100) + '×' : '—' },
+    { label: 'Current Ratio',  value: fmtX(f.currentRatio) },
+    { label: 'Beta',           value: fmt(f.beta) },
+    { label: 'Dividend Yield', value: fmtPct(f.dividendYield) },
+    { label: 'Payout Ratio',   value: fmtPct(f.payoutRatio) },
+  ];
+  $('bs-stats').innerHTML = bsStats.map(s =>
+    `<div class="stat"><span class="stat-label">${s.label}</span><span class="stat-value">${s.value}</span></div>`
+  ).join('');
+}
+
+function renderFilings(filings, symbol) {
+  const container = $('filings-container');
+  if (!filings || filings.error || filings.length === 0) {
+    container.innerHTML = '<p class="no-data">No recent filings found.</p>';
+    return;
+  }
+
+  const rows = filings.map(f => {
+    const is10Q = f.form === '10-Q';
+    const badge = `<span class="form-badge ${is10Q ? 'tenq' : ''}">${f.form || '—'}</span>`;
+    const edgarUrl = f.accessionNumber
+      ? `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(f.ticker || symbol)}&type=${encodeURIComponent(f.form || '')}&dateb=&owner=include&count=10`
+      : '#';
+    return `<tr>
+      <td>${badge}</td>
+      <td><a class="filing-link" href="${edgarUrl}" target="_blank" rel="noopener">${f.entityName || symbol}</a></td>
+      <td>${f.filingDate || '—'}</td>
+      <td>${f.periodOfReport || '—'}</td>
+      <td style="color:var(--muted)">${f.accessionNumber || '—'}</td>
+    </tr>`;
+  }).join('');
+
+  container.innerHTML = `<table class="filings-table">
+    <thead><tr><th>Form</th><th>Entity</th><th>Filed</th><th>Period</th><th>Accession #</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ─── Main ─────────────────────────────────────────────────────────────────────
+
+async function analyze(symbol) {
+  if (!symbol) return;
+
+  hide('state-idle');
+  hide('state-results');
+  hide('state-error');
+  show('state-loading');
+  $('state-loading').style.display = 'block';
+
+  try {
+    const res = await fetch(`/api/analyze?symbol=${encodeURIComponent(symbol)}`);
+    if (!res.ok) throw new Error(`Server error ${res.status}`);
+    const data = await res.json();
+
+    hide('state-loading');
+    renderQuote(data.quote, symbol);
+    drawChart(Array.isArray(data.history) ? data.history : null, $('chart-container'));
+    renderFundamentals(data.fundamentals ?? {});
+    renderFilings(Array.isArray(data.filings) ? data.filings : null, symbol);
+    show('state-results');
+    $('state-results').style.display = 'block';
+
+  } catch (err) {
+    hide('state-loading');
+    $('state-error').textContent = 'Error: ' + (err.message ?? String(err));
+    $('state-error').style.display = 'block';
+  }
+}
+
+// ─── Events ──────────────────────────────────────────────────────────────────
+
+$('analyze-btn').addEventListener('click', () => {
+  const sym = $('symbol-input').value.trim().toUpperCase();
+  if (sym) analyze(sym);
+});
+
+$('symbol-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const sym = e.target.value.trim().toUpperCase();
+    if (sym) analyze(sym);
+  }
+});
+
+document.querySelectorAll('.quick').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const sym = btn.textContent.trim();
+    $('symbol-input').value = sym;
+    analyze(sym);
+  });
+});
+
+// Auto-analyze from URL: ?s=AAPL
+const urlSym = new URLSearchParams(location.search).get('s');
+if (urlSym) { $('symbol-input').value = urlSym.toUpperCase(); analyze(urlSym.toUpperCase()); }
+</script>
+</body>
+</html>
